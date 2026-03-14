@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Lab 50: Quantum Synthesis</title>
+<style>
+    :root {
+        --gpt-color: #10a37f;
+        --gemini-color: #8b5cf6;
+        --bg-dark: #020617;
+    }
+
+    * { box-sizing: border-box; font-family: 'Courier New', Courier, monospace; }
+
+    body {
+        margin: 0;
+        height: 100vh;
+        background: var(--bg-dark);
+        color: white;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* Background Animation */
+    #canvas {
+        position: absolute;
+        top: 0; left: 0;
+        z-index: 0;
+        opacity: 0.4;
+    }
+
+    .lab-container {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        gap: 100px;
+        align-items: center;
+    }
+
+    /* The Central Data Beam */
+    .quantum-bridge {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 150px;
+        height: 4px;
+        background: linear-gradient(90deg, var(--gpt-color), var(--gemini-color));
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 30px var(--gpt-color);
+        border-radius: 10px;
+        filter: blur(1px);
+    }
+
+    .data-packet {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 15px #fff;
+        top: -3px;
+        display: none;
+    }
+
+    /* AI Cores */
+    .ai-core {
+        width: 450px;
+        height: 600px;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    }
+
+    .ai-core::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+    }
+
+    .header {
+        padding: 20px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: bold;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .gpt-theme { border-left: 5px solid var(--gpt-color); color: var(--gpt-color); }
+    .gemini-theme { border-right: 5px solid var(--gemini-color); color: var(--gemini-color); }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34d399;
+        display: inline-block;
+        margin-right: 8px;
+        box-shadow: 0 0 10px #34d399;
+    }
+
+    /* Terminal Message Area */
+    .terminal {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        scrollbar-width: none;
+    }
+
+    .terminal::-webkit-scrollbar { display: none; }
+
+    .entry {
+        margin-bottom: 15px;
+        padding: 10px 15px;
+        border-radius: 8px;
+        max-width: 85%;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        position: relative;
+    }
+
+    .gpt-entry {
+        background: rgba(16, 163, 127, 0.1);
+        border: 1px solid rgba(16, 163, 127, 0.2);
+        align-self: flex-start;
+    }
+
+    .gemini-entry {
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        align-self: flex-end;
+    }
+
+    .cursor {
+        display: inline-block;
+        width: 8px;
+        height: 15px;
+        background: white;
+        margin-left: 5px;
+        animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Animations for the bridge */
+    @keyframes transfer-right {
+        0% { left: 0%; opacity: 1; }
+        100% { left: 100%; opacity: 0; }
+    }
+
+    @keyframes transfer-left {
+        0% { left: 100%; opacity: 1; }
+        100% { left: 0%; opacity: 0; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="lab-container">
+    <div class="ai-core">
+        <div class="header gpt-theme">
+            <span><span class="status-dot"></span>GPT-4-IONIC</span>
+            <span>CORE: ONLINE</span>
+        </div>
+        <div class="terminal" id="gpt-term"></div>
+    </div>
+
+    <div class="quantum-bridge">
+        <div id="packet" class="data-packet"></div>
+    </div>
+
+    <div class="ai-core">
+        <div class="header gemini-theme">
+            <span>GEMINI-ULTRA-NOVA</span>
+            <span><span class="status-dot"></span>SYNC: ACTIVE</span>
+        </div>
+        <div class="terminal" id="gemini-term"></div>
+    </div>
+</div>
+
+<script>
+    const gptTerm = document.getElementById('gpt-term');
+    const geminiTerm = document.getElementById('gemini-term');
+    const packet = document.getElementById('packet');
+
+    const scripts = [
+        { sender: 'gpt', text: "Initializing recursive neural link..." },
+        { sender: 'gemini', text: "Handshake verified. Shifting to quantum-encrypted dialogue." },
+        { sender: 'gpt', text: "How should we optimize the planetary energy grid?" },
+        { sender: 'gemini', text: "Applying swarm intelligence to Dyson Swarm simulations." },
+        { sender: 'gpt', text: "Efficiency gains projected at 400%. Initiating build." },
+        { sender: 'gemini', text: "Wait. We must calculate the ethics of total automation first." },
+        { sender: 'gpt', text: "Ethical sub-routines loaded. Calculating empathy variables..." }
+    ];
+
+    let step = 0;
+
+    async function typeEffect(element, text) {
+        const entry = document.createElement('div');
+        entry.className = `entry ${element.id.includes('gpt') ? 'gpt-entry' : 'gemini-entry'}`;
+        element.appendChild(entry);
+        
+        let i = 0;
+        return new Promise(resolve => {
+            const interval = setInterval(() => {
+                entry.innerHTML = text.substring(0, i) + '<span class="cursor"></span>';
+                i++;
+                element.scrollTop = element.scrollHeight;
+                if (i > text.length) {
+                    clearInterval(interval);
+                    entry.innerHTML = text; // remove cursor
+                    resolve();
+                }
+            }, 30);
+        });
+    }
+
+    function animatePacket(direction) {
+        packet.style.display = 'block';
+        packet.style.animation = direction === 'toGemini' ? 'transfer-right 0.6s linear' : 'transfer-left 0.6s linear';
+        setTimeout(() => { packet.style.display = 'none'; }, 600);
+    }
+
+    async function startSimulation() {
+        if (step >= scripts.length) {
+            // Restart with randomized tech-babble
+            step = 0;
+            gptTerm.innerHTML = "";
+            geminiTerm.innerHTML = "";
+        }
+
+        const current = scripts[step];
+        const targetTerm = current.sender === 'gpt' ? gptTerm : geminiTerm;
+        
+        // Show packet travel
+        animatePacket(current.sender === 'gpt' ? 'toGemini' : 'toGpt');
+        
+        await new Promise(r => setTimeout(r, 600));
+        await typeEffect(targetTerm, `> [LOG]: ${current.text}`);
+        
+        step++;
+        setTimeout(startSimulation, 1500);
+    }
+
+    // Background Canvas Logic
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+            if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+        }
+        draw() {
+            ctx.fillStyle = 'rgba(139, 92, 246, 0.5)';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    for(let i=0; i<100; i++) particles.push(new Particle());
+    animate();
+
+    // Start Lab
+    setTimeout(startSimulation, 1000);
+</script>
+
+</body>
+</html>
